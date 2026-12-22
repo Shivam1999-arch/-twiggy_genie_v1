@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><title>Twiggy Genie</title>
+<style>body{font-family:Arial;max-width:900px;margin:20px auto;padding:0 16px} #chat{border:1px solid #ddd;height:400px;overflow:auto;padding:12px;border-radius:8px} .msg{margin:8px 0;padding:8px 12px;border-radius:8px} .user{background:#e3f2fd;text-align:right} .genie{background:#f1f8e9} .tools{font-size:12px;color:#666} input{width:75%;padding:10px} button{padding:10px 16px}</style>
+</head><body>
+<h2>🧞 Twiggy Genie</h2>
+<p><button onclick="newToken()">Get New Token (veg, no peanut, Bengaluru)</button> <span id="tok">No token yet</span></p>
+<div id="chat"></div>
+<input id="inp" placeholder="e.g. order something spicy under 300..." onkeydown="if(event.key==='Enter')send()">
+<button onclick="send()">Send</button>
+<script>
+let token="";
+async function newToken(){
+  let r=await fetch('http://localhost:8000/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diet:'veg',allergens:['shellfish'],city:'Bengaluru',budget:500})});
+  let j=await r.json(); token=j.token; document.getElementById('tok').innerText=token.slice(0,20)+'...';
+  add('Genie','Token ready! Try: order something spicy under 300');
+}
+function add(who,txt,tools){let d=document.createElement('div');d.className='msg '+(who==='You'?'user':'genie');d.innerHTML='<b>'+who+':</b> '+txt+(tools?'<div class=tools>🔧 Tools: '+tools.join(', ')+'</div>':'');document.getElementById('chat').appendChild(d);document.getElementById('chat').scrollTop=99999;}
+async function send(){
+  let m=document.getElementById('inp').value; if(!m||!token) return alert('Get token first!'); document.getElementById('inp').value='';
+  add('You',m);
+  let r=await fetch('http://localhost:8002/api/genie/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,message:m})});
+  let j=await r.json(); add('Genie',j.reply,j.tool_calls);
+}
+</script></body></html>
